@@ -20,6 +20,28 @@ const CONDITIONS: { value: string; label: string }[] = [
   { value: "FOR_PARTS_OR_NOT_WORKING", label: "For parts / not working" },
 ];
 
+// Advisory estimates only: do not write them into eBay shipping fields.
+function estimatePackage(listing: ListingResult): string {
+  const item = [listing.item_type, listing.title, listing.category_hint].filter(Boolean).join(" ").toLowerCase();
+  if (/\b(jacket|coat|parka)\b/.test(item)) return "24–48 oz packed · approx. 14 × 12 × 5 in";
+  if (/\b(sweater|hoodie|sweatshirt|jeans)\b/.test(item)) return "16–36 oz packed · approx. 12 × 10 × 4 in";
+  if (/\b(tee|t-shirt|shirt|blouse|tank top)\b/.test(item)) return "6–16 oz packed · approx. 10 × 8 × 2 in";
+  if (/\b(sneakers?|shoes?|boots?|loafers?|mules)\b/.test(item)) return "24–64 oz packed · approx. 14 × 10 × 6 in";
+  if (/\b(dress|skirt|pants|shorts)\b/.test(item)) return "8–24 oz packed · approx. 12 × 10 × 3 in";
+  return "No reliable estimate for this item — weigh and measure the package.";
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function listingHtml(listing: ListingResult): string {
+  const condition = CONDITIONS.find((c) => c.value === listing.condition)?.label ?? "Verify condition";
+  return "<p>" + escapeHtml(listing.description).replace(/\r?\n/g, "<br>") + "</p>" +
+    "<p><strong>Condition:</strong> " + escapeHtml(condition) +
+    "<br><strong>Notes:</strong> " + escapeHtml(listing.condition_notes || "Review item before publishing.") + "</p>";
+}
+
 function formatPrice(value: ListingResult["suggested_price"]): string {
   const n = typeof value === "string" ? parseFloat(value) : value;
   if (n === undefined || Number.isNaN(n)) return "$0.00";
@@ -328,6 +350,35 @@ export function ListingCard({
             <div className="copy-row">
               <CopyButton text={listing.description} label="description" />
             </div>
+          </div>
+
+          <div className="result-field">
+            <label htmlFor={`condition-notes-${group.id}`}>Condition notes / flaws</label>
+            <textarea
+              id={`condition-notes-${group.id}`}
+              rows={3}
+              value={listing.condition_notes ?? ""}
+              placeholder="Record any flaws, wear, missing parts or testing results."
+              onChange={(e) => onEdit(group.id, { condition_notes: e.target.value })}
+            />
+            <div className="copy-row">
+              <CopyButton text={listing.condition_notes ?? ""} label="condition notes" />
+              <CopyButton text={listingHtml(listing)} label="HTML description" />
+            </div>
+          </div>
+
+          <div className="result-field">
+            <label>Crossposting tags</label>
+            <textarea readOnly rows={2} value={(listing.seo_keywords ?? []).join(", ")} />
+            <div className="copy-row">
+              <CopyButton text={(listing.seo_keywords ?? []).join(", ")} label="tags" />
+            </div>
+          </div>
+
+          <div className="result-field">
+            <label>Shipping estimate — packing guide only</label>
+            <p className="note">{estimatePackage(listing)}</p>
+            <p className="note">Estimate, not a measured weight or carrier quote. Confirm the actual packed weight and dimensions below before posting. Postage depends on the carrier, service and destination.</p>
           </div>
 
           <button type="button" onClick={() => onRetry(group.id)}>
