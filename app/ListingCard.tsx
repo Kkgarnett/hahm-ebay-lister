@@ -369,7 +369,12 @@ export function ListingCard({
 
           <div className="result-field">
             <label>Crossposting tags</label>
-            <textarea readOnly rows={2} value={(listing.seo_keywords ?? []).join(", ")} />
+            <textarea
+              rows={2}
+              defaultValue={(listing.seo_keywords ?? []).join(", ")}
+              key={`${group.id}-${(listing.seo_keywords ?? []).join(",")}`}
+              onBlur={(e) => onEdit(group.id, { seo_keywords: e.target.value.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 10) })}
+            />
             <div className="copy-row">
               <CopyButton text={(listing.seo_keywords ?? []).join(", ")} label="tags" />
             </div>
@@ -378,6 +383,9 @@ export function ListingCard({
           <div className="result-field">
             <label>Shipping estimate — packing guide only</label>
             <p className="note">{estimatePackage(listing)}</p>
+            <p><a href="https://postcalc.usps.com/" target="_blank" rel="noopener noreferrer">Check USPS postage for the actual package and destination ↗</a></p>
+            <p><a href={`https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent([listing.brand, listing.item_type, ...(listing.search_terms ?? []).slice(0, 1)].filter(Boolean).join(" ") || listing.title)}&LH_Sold=1&LH_Complete=1`} target="_blank" rel="noopener noreferrer">Research completed and sold eBay listings ↗</a></p>
+            <p className="note">These are manual research links, not automatically verified sold prices or shipping quotes.</p>
             <p className="note">Estimate, not a measured weight or carrier quote. Confirm the actual packed weight and dimensions below before posting. Postage depends on the carrier, service and destination.</p>
           </div>
 
