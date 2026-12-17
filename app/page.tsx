@@ -979,7 +979,7 @@ export default function Home() {
           🪄
         </span>
         <div>
-          <h1>Listing Writer</h1>
+          <h1>K’s Krazy Kloset Lister</h1>
           <p>
             Upload a pile of photos · auto-sort into items · write every
             listing.
@@ -988,6 +988,7 @@ export default function Home() {
       </header>
 
       <EbayConnect />
+      <ModelSelector />
 
       {step === "upload" && (
         <>
@@ -1096,7 +1097,6 @@ export default function Home() {
               className="result-actions"
               style={{ borderTop: "none", paddingTop: 0 }}
             >
-              <ModelSelector />
               <button
                 type="button"
                 className="btn btn-ghost"
