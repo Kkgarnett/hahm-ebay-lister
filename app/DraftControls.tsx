@@ -401,20 +401,12 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
       <details open>
         <summary>Shipping and returns</summary>
         <p className="note">
-          USPS Ground Advantage · flat buyer charge · 2 business days handling.
-          Usually $7.95 for tees, shirts, blouses, lightweight pants, sandals
-          and light shoes without boxes; $9.95 for heavier shoes, sweaters,
-          jackets and jeans. Select the existing eBay policy you want for this
-          item.
-        </p>
-        <p className="note">
-          Your usual $7.95 shipping, Managed Payments, returns-accepted policy
-          and shipping origin are selected automatically when available. Change
-          any selection for this item.
+          Select your own eBay policies and shipping origin. No other seller's
+          rates or return preferences are applied.
         </p>
         {options && options.returns.length === 0 && (
           <p className="note-error">
-            No returns-accepted policy was found. Check your eBay return policy,
+            No return policy was found. Check your eBay return policy,
             then reload policies here.
           </p>
         )}
@@ -454,11 +446,10 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
             </select>
           </label>
         ))}
-        <details>
-          <summary>Package weight and dimensions (optional)</summary>
+        <details open>
+          <summary>Actual packed weight and dimensions</summary>
           <p className="note">
-            Leave blank for your flat-fee shipping. No package measurements will
-            be sent unless you enter them.
+            Use a scale and measure the final package. These are actual values, not the suggested packing estimates. Verify before publishing.
           </p>
           {(
             [
