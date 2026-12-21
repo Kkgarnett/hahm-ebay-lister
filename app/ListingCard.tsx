@@ -1,6 +1,7 @@
 "use client";
 
 import { DraftControls } from "./DraftControls";
+import { listingHtml } from "@/lib/listing-html";
 import { apiPost } from "@/lib/api-client";
 import type { SoldCandidate } from "@/lib/sold-evidence";
 import { draftIssues } from "@/lib/client-review";
@@ -31,17 +32,6 @@ function estimatePackage(listing: ListingResult): string {
   if (/\b(sneakers?|shoes?|boots?|loafers?|mules)\b/.test(item)) return "24–64 oz packed · approx. 14 × 10 × 6 in";
   if (/\b(dress|skirt|pants|shorts)\b/.test(item)) return "8–24 oz packed · approx. 12 × 10 × 3 in";
   return "No reliable estimate for this item — weigh and measure the package.";
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-function listingHtml(listing: ListingResult): string {
-  const condition = CONDITIONS.find((c) => c.value === listing.condition)?.label ?? "Verify condition";
-  return "<p>" + escapeHtml(listing.description).replace(/\r?\n/g, "<br>") + "</p>" +
-    "<p><strong>Condition:</strong> " + escapeHtml(condition) +
-    "<br><strong>Notes:</strong> " + escapeHtml(listing.condition_notes || "Review item before publishing.") + "</p>";
 }
 
 function formatPrice(value: ListingResult["suggested_price"]): string {
@@ -418,7 +408,7 @@ export function ListingCard({
             />
             <div className="copy-row">
               <CopyButton text={listing.condition_notes ?? ""} label="condition notes" />
-              <CopyButton text={listingHtml(listing)} label="HTML description" />
+              <CopyButton text={listingHtml(listing, group.shipping?.weightOz)} label="HTML description" />
             </div>
           </div>
 

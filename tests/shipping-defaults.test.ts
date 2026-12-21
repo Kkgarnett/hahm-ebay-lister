@@ -12,21 +12,9 @@ const options = {
   ],
   locations: [{ id: "origin", name: "Hustle at Home Mom HQ · 84095 · US" }],
 };
-it("uses verified account IDs for the requested defaults, without overwriting overrides", () => {
-  const defaults = applyShippingDefaults({}, options);
-  expect(defaults).toEqual({
-    fulfillmentPolicyId: "usual",
-    paymentPolicyId: "payment",
-    returnPolicyId: "return",
-    locationKey: "origin",
-  });
-  expect(
-    applyShippingDefaults({ fulfillmentPolicyId: "heavy" }, options)
-      .fulfillmentPolicyId,
-  ).toBe("heavy");
-  expect(
-    applyShippingDefaults({}, { ...options, fulfillment: [] }),
-  ).not.toHaveProperty("fulfillmentPolicyId");
+it("never imports another seller's default policies or location", () => {
+  expect(applyShippingDefaults({}, options)).toEqual({});
+  expect(applyShippingDefaults({ fulfillmentPolicyId: "heavy" }, options)).toEqual({ fulfillmentPolicyId: "heavy" });
 });
 it("allows absent measurements and rejects partial or invalid provided measurements", () => {
   const defaults = applyShippingDefaults({}, options);
