@@ -61,6 +61,7 @@ export interface Photo {
   previewUrl: string;
   mediaType: string;
   original?: Blob;
+  backgroundCleaned?: boolean;
   uploadData?: string;
   analysisSelected?: boolean;
   data: string; // base64, no prefix

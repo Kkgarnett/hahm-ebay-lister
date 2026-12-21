@@ -1,3 +1,4 @@
+import { cleanPlainBackground } from "./plain-background";
 // Resize photos in the browser before upload.
 //
 // We produce TWO sizes per photo:
@@ -14,25 +15,30 @@ const THUMB_QUALITY = 0.5;
 
 export interface ResizedImage {
   original: Blob;
+  backgroundCleaned?: boolean;
   uploadData: string;
   mediaType: "image/jpeg";
   data: string; // base64 (no prefix) ~1024px — for listing analysis
   previewUrl: string; // data url ~400px — for display + sorting
 }
 
-export async function resizeImage(file: File): Promise<ResizedImage> {
+export async function resizeImage(file: File, cleanBackground = false): Promise<ResizedImage> {
   const bitmap = await loadBitmap(file);
   const full = drawToJpeg(bitmap, FULL_DIM, FULL_QUALITY);
   // Retain the original locally; upload a high-detail derivative bounded for Vercel.
-  let upload = drawToJpeg(bitmap, 2400, 0.9);
-  if (upload.length > 2_700_000) upload = drawToJpeg(bitmap, 2000, 0.8);
-  if (upload.length > 2_700_000) upload = drawToJpeg(bitmap, 1600, 0.75);
+  let cleaned: HTMLCanvasElement | undefined;
+  if (cleanBackground) { try { cleaned = cleanPlainBackground(bitmap); } catch { /* preserve original on failure */ } }
+  const output = cleaned ?? bitmap;
+  let upload = drawToJpeg(output, 2400, 0.9);
+  if (upload.length > 2_700_000) upload = drawToJpeg(output, 2000, 0.8);
+  if (upload.length > 2_700_000) upload = drawToJpeg(output, 1600, 0.75);
   if (upload.length > 2_700_000)
     throw new Error("Photo is too large to upload.");
-  const thumb = drawToJpeg(bitmap, THUMB_DIM, THUMB_QUALITY);
+  const thumb = drawToJpeg(output, THUMB_DIM, THUMB_QUALITY);
   if ("close" in bitmap) bitmap.close();
   return {
     original: file,
+    backgroundCleaned: Boolean(cleaned),
     uploadData: upload.split(",")[1],
     mediaType: "image/jpeg",
     data: full.split(",")[1],
@@ -41,7 +47,7 @@ export async function resizeImage(file: File): Promise<ResizedImage> {
 }
 
 function drawToJpeg(
-  src: ImageBitmap | HTMLImageElement,
+  src: ImageBitmap | HTMLImageElement | HTMLCanvasElement,
   maxDim: number,
   quality: number,
 ): string {

@@ -93,6 +93,7 @@ async function readJson(
 
 export default function Home() {
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [cleanBackground, setCleanBackground] = useState(false);
   const [binPrefix, setBinPrefix] = useState("");
   const [step, setStep] = useState<Step>("upload");
   const [groups, setGroups] = useState<ItemGroup[]>([]);
@@ -288,7 +289,7 @@ export default function Home() {
           files,
           MAX_PHOTOS - photos.length,
           async (file) => {
-            const p = { id: newId(), ...(await resizeImage(file)) };
+            const p = { id: newId(), ...(await resizeImage(file, cleanBackground)) };
             await savePhoto(p);
             processed++;
             setImportProgress(`Prepared ${processed} photos…`);
@@ -305,7 +306,7 @@ export default function Home() {
         setImportProgress("");
       }
     },
-    [photos.length],
+    [photos.length, cleanBackground],
   );
 
   const removePhoto = (id: string) =>
@@ -1074,6 +1075,9 @@ export default function Home() {
               />
             </div>
 
+            <label><input type="checkbox" checked={cleanBackground} disabled={Boolean(importProgress)} onChange={(e) => setCleanBackground(e.target.checked)} /> Auto-whiten plain backgrounds on new photos (free)</label>
+            <p className="note">Works on consistent plain backgrounds only, not cluttered scenes. Original photos remain the analysis evidence. Review the cleaned previews before listing; re-upload without this option if details are lost.</p>
+            {photos.some((p) => p.backgroundCleaned) && <p className="note">{photos.filter((p) => p.backgroundCleaned).length} photo backgrounds cleaned.</p>}
             {importProgress && <p aria-live="polite">{importProgress}</p>}
             {photos.length > 0 && (
               <div className="thumbs" aria-label="Selected photos">
