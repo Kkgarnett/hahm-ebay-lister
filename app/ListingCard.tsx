@@ -1,6 +1,7 @@
 "use client";
 
 import { DraftControls } from "./DraftControls";
+import { shippingEstimate, RATE_SOURCE, RATE_EFFECTIVE, RATE_EXPIRES } from "@/lib/shipping-estimate";
 import { listingHtml } from "@/lib/listing-html";
 import { apiPost } from "@/lib/api-client";
 import type { SoldCandidate } from "@/lib/sold-evidence";
@@ -22,17 +23,6 @@ const CONDITIONS: { value: string; label: string }[] = [
   { value: "FAIR", label: "Pre-owned · Fair" },
   { value: "FOR_PARTS_OR_NOT_WORKING", label: "For parts / not working" },
 ];
-
-// Advisory estimates only: do not write them into eBay shipping fields.
-function estimatePackage(listing: ListingResult): string {
-  const item = [listing.item_type, listing.title, listing.category_hint].filter(Boolean).join(" ").toLowerCase();
-  if (/\b(jacket|coat|parka)\b/.test(item)) return "24–48 oz packed · approx. 14 × 12 × 5 in";
-  if (/\b(sweater|hoodie|sweatshirt|jeans)\b/.test(item)) return "16–36 oz packed · approx. 12 × 10 × 4 in";
-  if (/\b(tee|t-shirt|shirt|blouse|tank top)\b/.test(item)) return "6–16 oz packed · approx. 10 × 8 × 2 in";
-  if (/\b(sneakers?|shoes?|boots?|loafers?|mules)\b/.test(item)) return "24–64 oz packed · approx. 14 × 10 × 6 in";
-  if (/\b(dress|skirt|pants|shorts)\b/.test(item)) return "8–24 oz packed · approx. 12 × 10 × 3 in";
-  return "No reliable estimate for this item — weigh and measure the package.";
-}
 
 function formatPrice(value: ListingResult["suggested_price"]): string {
   const n = typeof value === "string" ? parseFloat(value) : value;
@@ -146,6 +136,7 @@ export function ListingCard({
 }: ListingCardProps) {
   const [open, setOpen] = useState(true);
   const listing = group.listing;
+  const postage = listing ? shippingEstimate(listing, group.shipping) : undefined;
   const cover = photoById(group.photoIds[0]);
 
   const specifics = useMemo(() => {
@@ -427,7 +418,12 @@ export function ListingCard({
 
           <div className="result-field">
             <label>Shipping estimate — packing guide only</label>
-            <p className="note">{estimatePackage(listing)}</p>
+            {postage?.lowOz !== undefined && postage.highOz !== undefined && <p className="note">{postage.hasActual ? "Entered packed weight" : "Estimated packed weight"}: {postage.lowOz === postage.highOz ? postage.lowOz : postage.lowOz + "–" + postage.highOz} oz{postage.dimensions.length === 3 && (" · " + (postage.actualDimensions ? "entered" : "estimated") + " package " + postage.dimensions.join(" × ") + " in")}</p>}
+            {postage?.quote ? <>
+              <p><strong>Estimated USPS Ground Advantage commercial postage: ${postage.quote.low.toFixed(2)}–${postage.quote.high.toFixed(2)}</strong></p>
+              <p className="note">Published weight-based rates across zones 1–9. Not an eBay negotiated rate or a guaranteed quote. Actual destination, packed size, special handling and discounts may change the cost.</p>
+              <p className="note"><a href={RATE_SOURCE} target="_blank" rel="noopener noreferrer">USPS Notice 123</a> · rates effective {RATE_EFFECTIVE}; estimates expire {RATE_EXPIRES}.</p>
+            </> : <p className="note">No reliable rate estimate for these inputs or the rate table has expired. Check the carrier calculator.</p>}
             <p><a href="https://postcalc.usps.com/" target="_blank" rel="noopener noreferrer">Check USPS postage for the actual package and destination ↗</a></p>
             <p className="note">This link opens the carrier calculator; the lister does not fetch a shipping quote automatically.</p>
             <p className="note">Estimate, not a measured weight or carrier quote. Confirm the actual packed weight and dimensions below before posting. Postage depends on the carrier, service and destination.</p>
