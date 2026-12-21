@@ -62,7 +62,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 // User-reviewed sold prices only. Never mix asking prices, shipping, or estimates into this sample.
 function SoldResearch({ listing, onPrice }: { listing: ListingResult; onPrice: (price: number) => void }) {
-  const initialQuery = [listing.brand, listing.item_type, ...(listing.search_terms ?? [])].filter(Boolean).join(" ") || listing.title;
+  const model = listing.item_specifics?.Model || listing.item_specifics?.MPN || "";
+  const initialQuery = model && !/^(unknown|does not apply|unbranded|n\/a)$/i.test(model)
+    ? [listing.brand, model, listing.item_type].filter(Boolean).join(" ")
+    : [...new Set([listing.brand, listing.item_type, ...(listing.search_terms ?? []).slice(0, 1)].filter(Boolean).join(" ").split(/\s+/).map((s) => s.toLowerCase()))].join(" ") || listing.title;
   const [query, setQuery] = useState(initialQuery);
   const [raw, setRaw] = useState("");
   const [candidates, setCandidates] = useState<SoldCandidate[]>([]);
@@ -424,7 +427,7 @@ export function ListingCard({
               <p><strong>Estimated USPS Ground Advantage commercial postage: ${postage.quote.low.toFixed(2)}–${postage.quote.high.toFixed(2)}</strong></p>
               <p className="note">Published weight-based rates across zones 1–9. Not an eBay negotiated rate or a guaranteed quote. Actual destination, packed size, special handling and discounts may change the cost.</p>
               <p className="note"><a href={RATE_SOURCE} target="_blank" rel="noopener noreferrer">USPS Notice 123</a> · rates effective {RATE_EFFECTIVE}; estimates expire {RATE_EXPIRES}.</p>
-            </> : <p className="note">No reliable rate estimate for these inputs or the rate table has expired. Check the carrier calculator.</p>}
+            </> : <p className="note">No reliable automatic package estimate. Enter actual packed weight and all three dimensions under Shipping and returns to calculate postage.</p>}
             <p><a href="https://postcalc.usps.com/" target="_blank" rel="noopener noreferrer">Check USPS postage for the actual package and destination ↗</a></p>
             <p className="note">This link opens the carrier calculator; the lister does not fetch a shipping quote automatically.</p>
             <p className="note">Estimate, not a measured weight or carrier quote. Confirm the actual packed weight and dimensions below before posting. Postage depends on the carrier, service and destination.</p>

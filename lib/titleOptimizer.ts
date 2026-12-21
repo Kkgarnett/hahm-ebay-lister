@@ -44,6 +44,8 @@ function missingTokens(listing: ListingResult, title: string): string[] {
   const color = Array.isArray(listing.color) ? listing.color[0] : listing.color;
   const colorStr = String(color || "").trim();
   if (colorStr && !containsToken(title, colorStr)) tokens.push(colorStr);
+  const model = String(listing.item_specifics?.Model || "").trim();
+  if (model && !/^(unknown|does not apply|n\/a)$/i.test(model) && !containsToken(title, model)) tokens.push(model);
   return tokens;
 }
 
