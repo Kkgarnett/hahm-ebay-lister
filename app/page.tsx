@@ -27,6 +27,7 @@ import {
   getSortModel,
 } from "@/lib/model-preferences";
 import { resizeImage } from "@/lib/resize";
+import { createBackgroundProcessor, restoreOriginal } from "@/lib/ai-background";
 import { syncShoeSizeSpecifics } from "@/lib/ebay/shoe-size";
 import { buildSku } from "@/lib/sku";
 import { chunkImagesForUpload } from "@/lib/uploadBatches";
@@ -94,6 +95,8 @@ async function readJson(
 export default function Home() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [cleanBackground, setCleanBackground] = useState(false);
+  const [photoTask,setPhotoTask]=useState("");
+  const [photoMessage,setPhotoMessage]=useState("");
   const [binPrefix, setBinPrefix] = useState("");
   const [step, setStep] = useState<Step>("upload");
   const [groups, setGroups] = useState<ItemGroup[]>([]);
@@ -910,6 +913,30 @@ export default function Home() {
     await startQueue(ready, "post", postGroup);
   };
 
+  async function editBackgrounds(mode: "cover" | "all" | "restore") {
+    if (photoTask || queueBusy.current || inFlight.current.size || importing.current || sorting || groups.some(g=>g.postStatus==="posted" || g.cloudBatchId)) return;
+    const ids = mode === "cover" ? new Set(groups.map(g=>g.photoIds[0])) : new Set(photos.map(p=>p.id));
+    const targets=photos.filter(p=>ids.has(p.id)&&(mode==="restore"?p.backgroundCleaned:!p.backgroundCleaned));
+    if(!targets.length){setPhotoMessage("No matching photos to edit.");return;}
+    const processor=createBackgroundProcessor();
+    let done=0,failed=0; const changed=new Set<string>();
+    setPhotoMessage("");
+    try {
+      for(const [i,p] of targets.entries()){
+        setPhotoTask((mode==="restore"?"Restoring ":"Removing backgrounds: ")+(i+1)+" / "+targets.length);
+        try {
+          const original=await loadPhoto(p.id);
+          if(!original)throw Error("Original not found.");
+          const result=mode==="restore"?await restoreOriginal(original):await processor.remove(original);
+          await savePhoto(result);
+          setPhotos(old=>old.map(x=>x.id===p.id?{...lightPhoto(result),analysisSelected:x.analysisSelected}:x));
+          changed.add(p.id);done++;
+        } catch(e){failed++;if(done===0)setPhotoMessage(e instanceof Error?e.message:"Photo editing failed.");}
+      }
+      setGroups(old=>old.map(g=>g.photoIds.some(id=>changed.has(id))?{...g,imageUrls:undefined,uploadedPhotoIds:undefined}:g));
+      setPhotoMessage(old=>done+" photo(s) "+(mode==="restore"?"restored":"edited")+". "+failed+" unchanged. "+(done===0?old:"Review every edited photo before posting."));
+    } finally {processor.close();setPhotoTask("");}
+  }
   const hasWork = photos.length > 0 || groups.length > 0;
   const busy =
     sorting ||
@@ -952,6 +979,7 @@ export default function Home() {
   );
 
   if (!restored) return <main className="wrap">Restoring saved work…</main>;
+  if(photoTask) return <main className="wrap"><h1>{photoTask}</h1><p>Processing locally. Original photos are retained.</p></main>;
   if (readOnly)
     return (
       <main className="wrap">
@@ -1191,6 +1219,18 @@ export default function Home() {
         />
       )}
 
+      {step === "listings" && photos.length > 0 && (
+        <section className="panel">
+          <h2 className="section-label">AI photo backgrounds</h2>
+          <p>White background · local processing · no AI credits. Start with cover photos; inspect edits before posting. Labels and close-ups may be better left original.</p>
+          <div className="result-actions">
+            <button type="button" disabled={busy || groups.some(g=>g.postStatus==="posted" || g.cloudBatchId)} onClick={()=>void editBackgrounds("cover")}>Remove cover backgrounds</button>
+            <button type="button" disabled={busy || groups.some(g=>g.postStatus==="posted" || g.cloudBatchId)} onClick={()=>void editBackgrounds("all")}>Remove all backgrounds</button>
+            <button type="button" disabled={busy || !photos.some(p=>p.backgroundCleaned) || groups.some(g=>g.postStatus==="posted" || g.cloudBatchId)} onClick={()=>void editBackgrounds("restore")}>Restore original photos</button>
+          </div>
+          {photoMessage && <p role="status">{photoMessage}</p>}
+        </section>
+      )}
       {step === "listings" && (
         <ListingsView
           groups={usableGroups}

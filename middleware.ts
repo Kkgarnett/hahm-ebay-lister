@@ -10,13 +10,15 @@ export function middleware(request: NextRequest) {
   // the Edge runtime; crypto.randomUUID() is part of the Web Crypto API.
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
+  const backgroundWorker = request.nextUrl.pathname === "/background-worker.mjs";
   const csp = [
     "default-src 'self'",
     // 'nonce-...' replaces 'unsafe-inline' for scripts — only the inline chunks
     // Next.js stamps with this nonce will execute. 'strict-dynamic' lets those
     // nonce-tagged scripts load further chunks without widening the policy.
     // 'unsafe-eval' is only added in non-production for webpack HMR / source maps.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${!isProd ? " 'unsafe-eval'" : ""}`,
+    backgroundWorker ? "script-src 'self' 'wasm-unsafe-eval'" : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${!isProd ? " 'unsafe-eval'" : ""}`,
+    "worker-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     // blob:/data: for in-browser photo resizing previews
     "img-src 'self' data: blob: https://i.ebayimg.com",
