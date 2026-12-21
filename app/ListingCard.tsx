@@ -1,6 +1,8 @@
 "use client";
 
 import { DraftControls } from "./DraftControls";
+import { apiPost } from "@/lib/api-client";
+import type { SoldCandidate } from "@/lib/sold-evidence";
 import { draftIssues } from "@/lib/client-review";
 import { useEffect, useMemo, useState } from "react";
 import { SIZE_REQUIRED_CATEGORIES } from "@/lib/categories";
@@ -83,6 +85,25 @@ function SoldResearch({ listing, onPrice }: { listing: ListingResult; onPrice: (
   const initialQuery = [listing.brand, listing.item_type, ...(listing.search_terms ?? [])].filter(Boolean).join(" ") || listing.title;
   const [query, setQuery] = useState(initialQuery);
   const [raw, setRaw] = useState("");
+  const [candidates, setCandidates] = useState<SoldCandidate[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function research() {
+    if (busy || !query.trim()) return;
+    setBusy(true); setCandidates([]); setSelected([]); setNotice("");
+    try {
+      const response = await apiPost("/api/sold-research", { query, condition: listing.condition, confirmCost: true });
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error || "Research unavailable.");
+      setCandidates(data.candidates ?? []);
+      setNotice(data.candidates?.length ? "Review the source and select only matching sales." : "No explicit sold-price evidence found. Use the free sold search.");
+    } catch (e) { setNotice(e instanceof Error ? e.message : "Research unavailable."); }
+    finally { setBusy(false); }
+  }
+  const selectedPrices = candidates.filter((c) => selected.includes(c.url)).map((c) => c.price).sort((a,b) => a-b);
+  const index = Math.floor(selectedPrices.length / 2);
+  const selectedMedian = selectedPrices.length ? selectedPrices.length % 2 ? selectedPrices[index] : (selectedPrices[index - 1] + selectedPrices[index]) / 2 : 0;
   const tokens = raw.split(/[\n,;]+/).map((v) => v.trim()).filter(Boolean);
   const prices = tokens.map((v) => /^\$?\s*\d+(?:\.\d{1,2})?$/.test(v) ? Number(v.replace(/[$\s]/g, "")) : NaN);
   const valid = prices.length > 0 && prices.every((v) => Number.isFinite(v) && v > 0);
@@ -95,6 +116,14 @@ function SoldResearch({ listing, onPrice }: { listing: ListingResult; onPrice: (
       <label>eBay sold-price research</label>
       <input aria-label="Sold item search terms" type="text" value={query} onChange={(e) => setQuery(e.target.value)} />
       <p><a href={url} target="_blank" rel="noopener noreferrer">Open eBay sold items ↗</a></p>
+      <button type="button" disabled={busy || !query.trim()} onClick={research}>{busy ? "Researching…" : "AI search for sold evidence (paid)"}</button>
+      <p className="note">Optional: up to two web searches (2¢ search fees maximum, plus AI token charges). No automatic paid calls. Public search results may not expose sold prices.</p>
+      {notice && <p className="note">{notice}</p>}
+      {candidates.map((c) => <div key={c.url}>
+        <label><input type="checkbox" checked={selected.includes(c.url)} onChange={(e) => setSelected((old) => e.target.checked ? [...old, c.url] : old.filter((u) => u !== c.url))} /> ${c.price.toFixed(2)} — <a href={c.url} target="_blank" rel="noopener noreferrer">{c.title}</a></label>
+        <p className="note">{c.evidence}</p>
+      </div>)}
+      {selectedPrices.length > 0 && <button type="button" onClick={() => onPrice(Number(selectedMedian.toFixed(2)))}>Use reviewed sold median ${selectedMedian.toFixed(2)} ({selectedPrices.length})</button>}
       <label>Matching sold item prices (USD)</label>
       <textarea aria-label="Matching sold item prices" rows={2} value={raw} placeholder="24.99, 29.99, 35.00" onChange={(e) => setRaw(e.target.value)} />
       <p className="note">Enter only the sold item prices of comparable items in the same condition. Exclude shipping, price ranges and hidden accepted offers. This manual fallback does not fetch or verify results automatically.</p>
