@@ -78,6 +78,32 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+// User-reviewed sold prices only. Never mix asking prices, shipping, or estimates into this sample.
+function SoldResearch({ listing, onPrice }: { listing: ListingResult; onPrice: (price: number) => void }) {
+  const initialQuery = [listing.brand, listing.item_type, ...(listing.search_terms ?? [])].filter(Boolean).join(" ") || listing.title;
+  const [query, setQuery] = useState(initialQuery);
+  const [raw, setRaw] = useState("");
+  const tokens = raw.split(/[\n,;]+/).map((v) => v.trim()).filter(Boolean);
+  const prices = tokens.map((v) => /^\$?\s*\d+(?:\.\d{1,2})?$/.test(v) ? Number(v.replace(/[$\s]/g, "")) : NaN);
+  const valid = prices.length > 0 && prices.every((v) => Number.isFinite(v) && v > 0);
+  const sorted = valid ? [...prices].sort((a, b) => a - b) : [];
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length ? (sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2) : 0;
+  const url = "https://www.ebay.com/sch/i.html?" + new URLSearchParams({ _nkw: query, LH_Sold: "1", LH_Complete: "1" }).toString();
+  return (
+    <div className="result-field">
+      <label>eBay sold-price research</label>
+      <input aria-label="Sold item search terms" type="text" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <p><a href={url} target="_blank" rel="noopener noreferrer">Open eBay sold items ↗</a></p>
+      <label>Matching sold item prices (USD)</label>
+      <textarea aria-label="Matching sold item prices" rows={2} value={raw} placeholder="24.99, 29.99, 35.00" onChange={(e) => setRaw(e.target.value)} />
+      <p className="note">Enter only the sold item prices of comparable items in the same condition. Exclude shipping, price ranges and hidden accepted offers. This manual fallback does not fetch or verify results automatically.</p>
+      {tokens.length > 0 && !valid && <p className="note note-error">Enter positive prices separated by commas or new lines.</p>}
+      {valid && <><p>{sorted.length} reviewed sold {sorted.length === 1 ? "price" : "prices"} · median ${median.toFixed(2)} · range ${sorted[0].toFixed(2)}–${sorted[sorted.length - 1].toFixed(2)}</p><button type="button" onClick={() => onPrice(Number(median.toFixed(2)))}>Use sold median ${median.toFixed(2)}</button></>}
+    </div>
+  );
+}
+
 interface ListingCardProps {
   group: ItemGroup;
   photoById: (id: string) => Photo | undefined;
@@ -384,10 +410,11 @@ export function ListingCard({
             <label>Shipping estimate — packing guide only</label>
             <p className="note">{estimatePackage(listing)}</p>
             <p><a href="https://postcalc.usps.com/" target="_blank" rel="noopener noreferrer">Check USPS postage for the actual package and destination ↗</a></p>
-            <p><a href={`https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent([listing.brand, listing.item_type, ...(listing.search_terms ?? []).slice(0, 1)].filter(Boolean).join(" ") || listing.title)}&LH_Sold=1&LH_Complete=1`} target="_blank" rel="noopener noreferrer">Research completed and sold eBay listings ↗</a></p>
-            <p className="note">These are manual research links, not automatically verified sold prices or shipping quotes.</p>
+            <p className="note">This link opens the carrier calculator; the lister does not fetch a shipping quote automatically.</p>
             <p className="note">Estimate, not a measured weight or carrier quote. Confirm the actual packed weight and dimensions below before posting. Postage depends on the carrier, service and destination.</p>
           </div>
+
+          <SoldResearch key={group.id} listing={listing} onPrice={(price) => onEdit(group.id, { suggested_price: price })} />
 
           <button type="button" onClick={() => onRetry(group.id)}>
             Re-analyze selected photos (replaces this draft)
