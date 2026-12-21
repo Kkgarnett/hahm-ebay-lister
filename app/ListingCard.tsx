@@ -389,16 +389,17 @@ export function ListingCard({
           </div>
 
           <div className="result-field">
-            <label htmlFor={`condition-notes-${group.id}`}>Condition notes / flaws</label>
+            <label htmlFor={`condition-notes-${group.id}`}>{listing.condition === "NEW_WITH_TAGS" || listing.condition === "NEW_NO_TAGS" ? "Condition notes (optional for new items)" : "Condition description — copy into eBay condition box"}</label>
+            {listing.condition !== "NEW_WITH_TAGS" && listing.condition !== "NEW_NO_TAGS" && !listing.condition_notes?.trim() && <p className="size-warning" role="alert">Add a buyer-facing description of the actual condition and any flaws before publishing.</p>}
             <textarea
               id={`condition-notes-${group.id}`}
               rows={3}
               value={listing.condition_notes ?? ""}
-              placeholder="Record any flaws, wear, missing parts or testing results."
+              placeholder="Describe visible wear, flaws, missing parts, and actual testing results. Do not guess."
               onChange={(e) => onEdit(group.id, { condition_notes: e.target.value })}
             />
             <div className="copy-row">
-              <CopyButton text={listing.condition_notes ?? ""} label="condition notes" />
+              <CopyButton text={listing.condition_notes ?? ""} label="condition box" />
               <CopyButton text={listingHtml(listing, group.shipping?.weightOz)} label="HTML description" />
             </div>
           </div>
