@@ -21,8 +21,8 @@ const DESCRIPTIONS: Record<string, string> = {
   "claude-haiku-4-5":  "Fastest and most affordable. Best for photo sorting only.",
 };
 
-const SORT_DEFAULT     = "claude-sonnet-4-6";
-const ANALYSIS_DEFAULT = "claude-opus-4-8";
+const SORT_DEFAULT     = "claude-haiku-5-5";
+const ANALYSIS_DEFAULT = "claude-sonnet-5-5";
 
 export interface ModelOption {
   id: string;
@@ -41,15 +41,15 @@ const FALLBACK: ModelsPayload = {
   sortModels: [
     { id: "claude-opus-5-5",   displayName: "Claude Opus 5.5",   description: DESCRIPTIONS["claude-opus-5-5"],   isDefault: false },
     { id: "claude-sonnet-5-5", displayName: "Claude Sonnet 5.5", description: DESCRIPTIONS["claude-sonnet-5-5"], isDefault: false },
-    { id: "claude-haiku-5-5",  displayName: "Claude Haiku 5.5",  description: DESCRIPTIONS["claude-haiku-5-5"],  isDefault: false },
+    { id: "claude-haiku-5-5",  displayName: "Claude Haiku 5.5",  description: DESCRIPTIONS["claude-haiku-5-5"],  isDefault: true },
     { id: "claude-opus-4-8",   displayName: "Claude Opus 4.8",   description: DESCRIPTIONS["claude-opus-4-8"],   isDefault: false },
-    { id: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6", description: DESCRIPTIONS["claude-sonnet-4-6"], isDefault: true  },
+    { id: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6", description: DESCRIPTIONS["claude-sonnet-4-6"], isDefault: false },
     { id: "claude-haiku-4-5",  displayName: "Claude Haiku 4.5",  description: DESCRIPTIONS["claude-haiku-4-5"],  isDefault: false },
   ],
   analysisModels: [
     { id: "claude-opus-5-5",   displayName: "Claude Opus 5.5",   description: DESCRIPTIONS["claude-opus-5-5"],   isDefault: false },
-    { id: "claude-sonnet-5-5", displayName: "Claude Sonnet 5.5", description: DESCRIPTIONS["claude-sonnet-5-5"], isDefault: false },
-    { id: "claude-opus-4-8",   displayName: "Claude Opus 4.8",   description: DESCRIPTIONS["claude-opus-4-8"],   isDefault: true  },
+    { id: "claude-sonnet-5-5", displayName: "Claude Sonnet 5.5", description: DESCRIPTIONS["claude-sonnet-5-5"], isDefault: true },
+    { id: "claude-opus-4-8",   displayName: "Claude Opus 4.8",   description: DESCRIPTIONS["claude-opus-4-8"],   isDefault: false },
     { id: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6", description: DESCRIPTIONS["claude-sonnet-4-6"], isDefault: false },
   ],
 };
@@ -83,8 +83,8 @@ function buildPayload(raw: ModelInfo[]): ModelsPayload {
     .map((m) => ({ ...toOption(m), isDefault: m.id === ANALYSIS_DEFAULT }));
 
   // If the default wasn't in the list, mark the first entry as default.
-  if (sortModels.length && !sortModels.some((m) => m.isDefault)) sortModels[0].isDefault = true;
-  if (analysisModels.length && !analysisModels.some((m) => m.isDefault)) analysisModels[0].isDefault = true;
+  if (sortModels.length && !sortModels.some((m) => m.isDefault)) (sortModels.find((m) => m.id.startsWith("claude-haiku-4-5")) ?? sortModels.find((m) => m.id === "claude-sonnet-4-6") ?? sortModels[0]).isDefault = true;
+  if (analysisModels.length && !analysisModels.some((m) => m.isDefault)) (analysisModels.find((m) => m.id === "claude-sonnet-4-6") ?? analysisModels.find((m) => m.id.startsWith("claude-sonnet")) ?? analysisModels[0]).isDefault = true;
 
   return { sortModels, analysisModels };
 }

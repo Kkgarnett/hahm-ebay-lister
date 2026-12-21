@@ -35,8 +35,8 @@ import type { AnalyzeRequestBody, ListingResult } from "@/lib/types";
 // not a platform kill (FUNCTION_INVOCATION_TIMEOUT).
 export const maxDuration = 300;
 
-const ANALYSIS_MODEL = "claude-opus-4-8";
-const ROUTER_MODEL = "claude-sonnet-4-6";
+const ANALYSIS_MODEL = "claude-sonnet-5-5";
+const ROUTER_MODEL = "claude-haiku-5-5";
 const MAX_IMAGES = 24;
 
 // Stop starting work once the budget is spent — headroom under maxDuration.
@@ -129,7 +129,7 @@ async function handle(input: unknown) {
   const routerModel = resolveModel(body.routerModel, ROUTER_MODEL);
   // Only 5.x models take the user's effort choice; 4.x requests stay unchanged.
   const analysisEffort = thinksByDefault(analysisModel)
-    ? { effort: resolveEffort(body.analysisEffort) }
+    ? { effort: resolveEffort(body.analysisEffort ?? "medium") }
     : {};
 
   if (!Array.isArray(body.images) || body.images.length === 0) {

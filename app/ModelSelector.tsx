@@ -23,10 +23,10 @@ export function ModelSelector() {
   const [loadError, setLoadError] = useState(false);
   const [sortModel, setSortModel] = useState("");
   const [analysisModel, setAnalysisModel] = useState("");
-  const [analysisEffort, setAnalysisEffort] = useState<ListingEffort>("low");
+  const [analysisEffort, setAnalysisEffort] = useState<ListingEffort>("medium");
 
   useEffect(() => {
-    setAnalysisEffort(resolveEffort(getAnalysisEffort()));
+    setAnalysisEffort(resolveEffort(getAnalysisEffort() ?? "medium"));
     const savedSort = getSortModel();
     const savedAnalysis = getAnalysisModel();
 
@@ -157,8 +157,8 @@ export function ModelSelector() {
                 onChange={(e) => handleEffortChange(e.target.value)}
                 className="model-select"
               >
-                <option value="low">Low (default)</option>
-                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium (default)</option>
               </select>
               <span className="field-hint model-hint">
                 {analysisEffort === "medium"
